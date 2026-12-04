@@ -17,8 +17,8 @@ export const exhibition = {
   collectionLabel: "In transit",
   description: "A quiet exhibition of encounters in transit.",
   about: [
-    "地铁经过城市，也经过许多没有被说出口的时刻。人们低头、等待、靠近陌生人，又在下一站离开。",
-    "屏幕发亮，车门打开又关闭；有人独自醒着，有人把头靠在另一个人肩上。这些照片没有终点。",
+    "穿过旋梯与长廊，城市沉入地下。车门开合之间，陌生人肩并着肩，各自停留在屏幕的微光里。",
+    "有人闭眼漂流，有人把头轻靠在另一个人肩上，也有人在专座前相视而笑，或隔着人群几乎相遇。地铁不问归处，只载着这些未曾说出口的片刻向前。",
     "请停下来。等待那只白兔出现。",
   ],
 };
@@ -32,6 +32,8 @@ const mediaUrl = (file: string) => {
 
 // Keep only object keys here. The original files remain outside Git.
 const source: Omit<Artwork, "label">[] = [
+  { file: "18024745366153796.jpg", alt: "仰望深色建筑中庭，光环与螺旋结构向高处收束", title: "Rabbit Hole / 兔子洞", width: 1080, height: 810, allowedEdges: ["bottom", "right", "left"] },
+  { file: "17941740331294347.jpg", alt: "地铁换乘通道内，人们背影沿着顶部斜光向前行进", title: "Passage / 通道", width: 1019, height: 1019, allowedEdges: ["top", "left", "right"] },
   { file: "17940891781080539.jpg", alt: "一名女子站在地铁车门旁，望向玻璃中的倒影", title: "Threshold / 临界", width: 1080, height: 1080, allowedEdges: ["bottom", "right"] },
   { file: "17956356046161242.jpg", alt: "一名短发女子站在地铁车门旁低头看手机", title: "Blue Light / 蓝光", width: 1080, height: 1080, allowedEdges: ["left", "bottom", "right"] },
   { file: "17958200719158700.jpg", alt: "拥挤的地铁车厢里，一名女子倚墙低头看手机", title: "Carried Away / 被带走", width: 1080, height: 1080, allowedEdges: ["top", "right", "bottom"] },
@@ -40,6 +42,8 @@ const source: Omit<Artwork, "label">[] = [
   { file: "17979063664108938.jpg", alt: "地铁扶杆之间，一名女子侧身望向车厢另一端", title: "Between Bodies / 人群之间", width: 1080, height: 1080, allowedEdges: ["left", "right"] },
   { file: "17896087102320087.jpg", alt: "地铁车门开启时，几名乘客的脚停在门槛内侧", title: "Next Stop / 下一站", width: 1440, height: 1440, allowedEdges: ["top", "right"] },
   { file: "17892799627283956.jpg", alt: "一名戴耳机的女子倚靠车厢，闭眼握着手机", title: "Drift / 漂流", width: 1080, height: 1080, allowedEdges: ["left", "bottom"] },
+  { file: "17907252379238166.jpg", alt: "地铁车厢内，一名戴眼镜的女子将头轻靠在身旁男子的肩上小憩", title: "Resting Shoulder / 借一寸肩", width: 1080, height: 1077, allowedEdges: ["top", "right", "bottom"] },
+  { file: "17945301433178352.jpg", alt: "地铁爱心专座标牌下，一对年轻男女正侧头含笑对望", title: "Courtesy Seat / 爱心专座", width: 1080, height: 1080, allowedEdges: ["left", "bottom"] },
   { file: "17916287581237768.jpg", alt: "一名戴眼镜和耳机的女子坐在地铁里低头阅读", title: "Private Frequency / 私人频率", width: 1080, height: 1080, allowedEdges: ["top", "left", "right"] },
   { file: "18005019427046922.jpg", alt: "一名低头女子的长发遮住侧脸", title: "Veil / 帘幕", width: 1080, height: 1080, allowedEdges: ["right", "bottom"] },
   { file: "17886990100240451.jpg", alt: "一名戴耳机的长发女子在地铁里低头站立", title: "Inward / 向内", width: 1080, height: 1080, allowedEdges: ["left", "top"] },

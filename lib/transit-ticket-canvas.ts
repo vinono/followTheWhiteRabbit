@@ -138,11 +138,12 @@ export async function renderTransitTicketPng(summary: TransitTicketSummary): Pro
   ctx.font = '400 22px Georgia, "Songti SC", "STSong", serif';
   ctx.fillText("城市通勤与陌生相遇 · 完展纪念车票", innerX, cardY + 216);
 
-  // Route map of 14 stops
+  // Route map of all exhibition stops
+  const stopsLabel = String(summary.stopsCount).padStart(2, "0");
   const routeY = cardY + 312;
   ctx.fillStyle = "#8a8a81";
   ctx.font = '500 16px "SF Mono", Menlo, Consolas, monospace';
-  ctx.fillText("ROUTE  01 — 14", innerX, routeY - 30);
+  ctx.fillText(`ROUTE  01 — ${stopsLabel}`, innerX, routeY - 30);
   ctx.textAlign = "right";
   ctx.fillText(`STOP ${summary.longestArtwork.label} LONGEST`, innerRight, routeY - 30);
 
@@ -255,7 +256,7 @@ export async function renderTransitTicketPng(summary: TransitTicketSummary): Pro
   ctx.fillStyle = "#8f8f86";
   ctx.font = '500 14px "SF Mono", Menlo, Consolas, monospace';
   ctx.textAlign = "left";
-  ctx.fillText("DWELL RHYTHM · 01 — 14", innerX, cardY + cardH - 34);
+  ctx.fillText(`DWELL RHYTHM · 01 — ${stopsLabel}`, innerX, cardY + cardH - 34);
   ctx.textAlign = "right";
   ctx.fillText("VALID FOR REVISIT", innerRight, cardY + cardH - 34);
 

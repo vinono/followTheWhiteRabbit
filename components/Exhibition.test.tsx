@@ -57,7 +57,7 @@ describe("Exhibition visitor flow", () => {
   it("waits for the image load, entrance, dwell, and random wait without stealing focus", async () => {
     render(<Exhibition />);
     start();
-    const stage = screen.getByRole("region", { name: "Artwork 1 of 14" });
+    const stage = screen.getByRole("region", { name: `Artwork 1 of ${artworks.length}` });
     expect(document.activeElement).toBe(stage);
     await advance(60000);
     expect(screen.queryByRole("button", { name: "Follow the White Rabbit" })).toBeNull();
@@ -107,7 +107,7 @@ describe("Exhibition visitor flow", () => {
     expect(sessionStorage.getItem(COMPLETION_KEY)).toBe("true");
     openDock();
     const dialog = screen.getByRole("dialog", { name: "Browse artworks" });
-    expect(dialog.querySelectorAll("[data-card]")).toHaveLength(14);
+    expect(dialog.querySelectorAll("[data-card]")).toHaveLength(artworks.length);
     expect(within(dialog).getAllByRole("button", { name: /View artwork/ })).toHaveLength(7);
     selectFromGallery(4);
     await loadPhoto(3);
@@ -149,7 +149,7 @@ describe("Exhibition visitor flow", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps consecutive desktop rabbits on different permitted edges", async () => {
+  it("keeps consecutive desktop rabbits on opposite or different permitted edges", async () => {
     render(<Exhibition />);
     start();
     await reveal();
@@ -159,7 +159,7 @@ describe("Exhibition visitor flow", () => {
     await reveal(1);
     const second = screen.getByRole("button", { name: "Follow the White Rabbit" }).querySelector("img")?.getAttribute("src");
     expect(first).toContain("bottom");
-    expect(second).toContain("left");
+    expect(second).toContain("top");
   });
 
   it("uses a vertical safe edge on narrow screens", async () => {
@@ -168,15 +168,18 @@ describe("Exhibition visitor flow", () => {
     })));
     render(<Exhibition />);
     start();
-    // Advance to photo 6 which on desktop only permits left/right
-    for (let i = 0; i < 5; i++) {
+    // Advance to Between Bodies which on desktop only permits left/right
+    const horizontalOnlyIndex = artworks.findIndex(
+      (item) => item.allowedEdges?.every((edge) => edge === "left" || edge === "right"),
+    );
+    for (let i = 0; i < horizontalOnlyIndex; i++) {
       await reveal(i);
       fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
       await advance(RABBIT_EXIT_MS);
     }
-    await reveal(5);
+    await reveal(horizontalOnlyIndex);
     const rabbit = screen.getByRole("button", { name: "Follow the White Rabbit" });
-    expect(rabbit.querySelector("img")?.getAttribute("src")).toContain("top");
+    expect(rabbit.querySelector("img")?.getAttribute("src")).toMatch(/top|bottom/);
   });
 
   it("does not replace the rabbit when the system requests reduced motion", async () => {
@@ -203,8 +206,8 @@ describe("Exhibition visitor flow", () => {
     const thumbnail = screen.getByRole("button", { name: "View artwork 1" }).querySelector("img");
     expect(thumbnail?.getAttribute("loading")).toBe("lazy");
     expect(thumbnail?.getAttribute("alt")).toBe("");
-    selectFromGallery(14);
-    await loadPhoto(13);
+    selectFromGallery(artworks.length);
+    await loadPhoto(artworks.length - 1);
     const rabbit = screen.getByRole("button", { name: "Follow the White Rabbit" });
     expect(rabbit).toBeTruthy();
     expect(screen.getByRole("button", { name: "Browse artworks" })).toBeTruthy();

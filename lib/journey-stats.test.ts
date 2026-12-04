@@ -14,7 +14,7 @@ describe("journey stats and transit ticket summary", () => {
     sessionStorage.clear();
   });
 
-  it("identifies the longest-lingered artwork and normalizes 14 dwell weights", () => {
+  it("identifies the longest-lingered artwork and normalizes dwell weights", () => {
     const startedAt = new Date(2026, 11, 4, 10, 30).getTime();
     const completedAt = startedAt + 102_000;
     const summary = buildTransitTicketSummary({
@@ -29,7 +29,7 @@ describe("journey stats and transit ticket summary", () => {
     expect(summary.durationLabel).toBe("1 分 42 秒");
     expect(summary.durationShort).toBe("01m 42s");
     expect(summary.ticketCode).toBe("WR-1204-1031");
-    expect(summary.dwellWeights).toHaveLength(14);
+    expect(summary.dwellWeights).toHaveLength(artworks.length);
     expect(summary.dwellWeights[7]).toBe(1);
     expect(summary.dwellWeights[0]).toBeGreaterThan(0.2);
   });
@@ -37,9 +37,9 @@ describe("journey stats and transit ticket summary", () => {
   it("falls back gracefully when no dwell record exists", () => {
     const now = new Date(2026, 11, 4, 21, 5).getTime();
     const summary = buildTransitTicketSummary(null, now);
-    expect(summary.stopsCount).toBe(14);
-    expect(summary.longestArtwork).toBe(artworks[13]);
-    expect(summary.dwellWeights).toHaveLength(14);
+    expect(summary.stopsCount).toBe(artworks.length);
+    expect(summary.longestArtwork).toBe(artworks[artworks.length - 1]);
+    expect(summary.dwellWeights).toHaveLength(artworks.length);
     expect(formatDurationZh(42_000)).toBe("42 秒");
     expect(formatDurationEn(42_000)).toBe("00m 42s");
   });

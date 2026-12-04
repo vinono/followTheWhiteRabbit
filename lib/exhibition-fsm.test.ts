@@ -44,9 +44,9 @@ describe("exhibition progression invariants", () => {
   });
 
   it("rejects direct navigation before completion and invalid indices afterwards", () => {
-    expect(transitionExhibition(initialExhibition, { type: "GOTO_ARTWORK", index: 13 })).toBe(initialExhibition);
+    expect(transitionExhibition(initialExhibition, { type: "GOTO_ARTWORK", index: artworks.length - 1 })).toBe(initialExhibition);
     const completed = { ...initialExhibition, completed: true };
-    for (const index of [-1, 14, 0.5, NaN]) {
+    for (const index of [-1, artworks.length, 0.5, NaN]) {
       expect(transitionExhibition(completed, { type: "GOTO_ARTWORK", index })).toBe(completed);
     }
     expect(transitionExhibition(completed, { type: "GOTO_ARTWORK", index: 5 }).current).toBe(5);

@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { artworks } from "../content/artworks";
 import { GalleryDock } from "./GalleryDock";
+
+const total = artworks.length;
 
 function setup(current: number | null = null) {
   const onChoose = vi.fn();
@@ -15,26 +18,26 @@ function centred(number: number) {
 
 describe("circular photograph gallery", () => {
   it("opens on the viewed photo and wraps both directions without selecting a work", () => {
-    const { onChoose } = setup(13);
-    centred(14);
+    const { onChoose } = setup(total - 1);
+    centred(total);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" });
     centred(1);
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowLeft" });
-    centred(14);
+    centred(total);
     expect(onChoose).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "View artwork 14" }));
-    expect(onChoose).toHaveBeenCalledWith(13);
+    fireEvent.click(screen.getByRole("button", { name: `View artwork ${total}` }));
+    expect(onChoose).toHaveBeenCalledWith(total - 1);
   });
 
   it("supports arrow keys within the modal and keeps rear cards out of keyboard navigation", () => {
     const { container } = setup();
     const dialog = screen.getByRole("dialog");
     fireEvent.keyDown(dialog, { key: "ArrowLeft" });
-    centred(14);
+    centred(total);
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
     centred(1);
     const rear = container.querySelectorAll('button[data-card][aria-hidden="true"]');
-    expect(rear.length).toBe(7);
+    expect(rear.length).toBe(total - 7);
     for (const card of rear) {
       expect(card.getAttribute("tabindex")).toBe("-1");
       expect(card.hasAttribute("inert")).toBe(true);
@@ -101,9 +104,9 @@ describe("circular photograph gallery", () => {
     // Horizontal trackpad scroll backwards
     fireEvent.wheel(orbit, { deltaX: -80, deltaY: 5 });
     centred(1);
-    // Wraps backwards to 14
+    // Wraps backwards to the last artwork
     fireEvent.wheel(orbit, { deltaY: -80 });
-    centred(14);
+    centred(total);
   });
 
   it("continuously reveals incoming edge cards during horizontal drag", () => {
@@ -120,8 +123,9 @@ describe("circular photograph gallery", () => {
       orbit.hasPointerCapture = () => true;
       orbit.releasePointerCapture = vi.fn();
 
-      // Artwork 11 sits at offset -4 initially (hidden behind the arc)
-      const edgeCard = container.querySelector<HTMLButtonElement>('button[aria-label="View artwork 11"]')!;
+      // Card at offset -4 initially (hidden behind the arc)
+      const incomingNumber = total - 3;
+      const edgeCard = container.querySelector<HTMLButtonElement>(`button[aria-label="View artwork ${incomingNumber}"]`)!;
       expect(edgeCard).toBeTruthy();
       expect(edgeCard.getAttribute("aria-hidden")).toBe("true");
 

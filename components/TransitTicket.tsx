@@ -169,7 +169,11 @@ export function TransitTicket({ summary, dialogRef, onClose }: TransitTicketProp
 
           <div className={styles.stub}>
             <p className={styles.quote}>“{summary.quote}”</p>
-            <div className={styles.barcode} aria-hidden="true">
+            <div
+            className={styles.barcode}
+            style={{ gridTemplateColumns: `repeat(${summary.dwellWeights.length}, 1fr)` }}
+            aria-hidden="true"
+          >
               {summary.dwellWeights.map((weight, index) => (
                 <span
                   key={index}

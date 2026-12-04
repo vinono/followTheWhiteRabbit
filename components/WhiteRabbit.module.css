@@ -3,20 +3,8 @@
   --anchor-y: 0%;
   --peek-x: 0px;
   --peek-y: 0px;
-  --half-peek-x: 0px;
-  --half-peek-y: 0px;
-  --hover-x: 0px;
-  --hover-y: 0px;
   --exit-x: 0px;
   --exit-y: 0px;
-  --anticipation-x: 0px;
-  --anticipation-y: 0px;
-  --tilt: 0deg;
-  --stage-scale: 1;
-  --look-x: 0px;
-  --look-y: 0px;
-  --look-rot: 0deg;
-  --pivot: 50% 50%;
   position: absolute;
   z-index: 2;
   width: 100px;
@@ -31,78 +19,38 @@
   -webkit-touch-callout: none;
   user-select: none;
   outline: none;
-  transform: translate(var(--anchor-x), var(--anchor-y)) scale(var(--stage-scale));
-  animation: appear 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform: translate(var(--anchor-x), var(--anchor-y));
+  animation: appear 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-
-/* 3-Act Narrative Arc (Direction 5) */
-.stage_shy {
-  --stage-scale: 0.94;
-  animation: shy-peek 860ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.stage_curious {
-  --stage-scale: 1;
-}
-.stage_farewell {
-  --stage-scale: 1.05;
-  animation: appear 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.rig {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: var(--pivot);
-  transform: translate(var(--look-x), var(--look-y)) rotate(var(--look-rot));
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
 .asset {
   display: block;
   width: 100%;
   height: 100%;
   user-select: none;
   pointer-events: none;
-  transform-origin: var(--pivot);
   filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.12));
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
-  animation: breathe 4.6s ease-in-out 0.6s infinite;
+  transition: filter 220ms ease;
 }
-
 .rabbitButton:focus-visible { outline: 2px solid #767676; outline-offset: -2px; border-radius: 12px; }
 .rabbitButton:hover .asset {
-  animation: none;
-  transform: translate(var(--hover-x), var(--hover-y)) scale(1.035);
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.22));
 }
 
-/* Edge anchoring + paw-grounded transform pivot */
 .left {
   left: 4px;
   top: var(--rabbit-position);
   --anchor-x: 0%;
   --anchor-y: -50%;
-  --peek-x: -22px;
-  --half-peek-x: -11px;
-  --hover-x: 5px;
-  --anticipation-x: 5px;
-  --exit-x: -30px;
-  --tilt: 2.2deg;
-  --pivot: 4% 62%;
+  --peek-x: -14px;
+  --exit-x: -22px;
 }
 .right {
   right: 4px;
   top: var(--rabbit-position);
   --anchor-x: 0%;
   --anchor-y: -50%;
-  --peek-x: 22px;
-  --half-peek-x: 11px;
-  --hover-x: -5px;
-  --anticipation-x: -5px;
-  --exit-x: 30px;
-  --tilt: -2.2deg;
-  --pivot: 96% 62%;
+  --peek-x: 14px;
+  --exit-x: 22px;
 }
 /* The top asset's paws end around row 320 of its 768px canvas.
    Crop the empty lower canvas and rest the paws just over the frame edge. */
@@ -112,13 +60,8 @@
   aspect-ratio: 512 / 340;
   --anchor-x: -50%;
   --anchor-y: -88%;
-  --peek-y: 18px;
-  --half-peek-y: 9px;
-  --hover-y: -5px;
-  --anticipation-y: -5px;
-  --exit-y: 26px;
-  --tilt: 2deg;
-  --pivot: 50% 92%;
+  --peek-y: 12px;
+  --exit-y: 18px;
 }
 .top .asset { object-fit: cover; object-position: top; }
 .bottom {
@@ -126,134 +69,41 @@
   left: var(--rabbit-position);
   --anchor-x: -50%;
   --anchor-y: 0%;
-  --peek-y: 22px;
-  --half-peek-y: 11px;
-  --hover-y: -5px;
-  --anticipation-y: -5px;
-  --exit-y: 30px;
-  --tilt: -2deg;
-  --pivot: 50% 96%;
+  --peek-y: 14px;
+  --exit-y: 22px;
 }
 
-/* Anticipation + spring hop tuck-back behind the frame edge */
 .exiting {
-  animation: hop-exit 280ms cubic-bezier(0.36, 0, 0.66, -0.32) both;
+  animation: disappear 220ms cubic-bezier(0.4, 0, 1, 1) both;
   pointer-events: none;
-}
-.exiting .asset,
-.exiting .rig { animation: none; }
-
-/* Organic micro-gestures (Direction 1) */
-.gesture_twitch .asset {
-  animation: ear-twitch 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-.gesture_tilt .asset {
-  animation: head-tilt 1450ms ease-in-out both;
-}
-.gesture_nudge .asset {
-  animation: curious-nudge 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.gesture_flinch .asset {
-  animation: shy-flinch 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes appear {
-  0% {
+  from {
     opacity: 0;
-    transform: translate(calc(var(--anchor-x) + var(--peek-x)), calc(var(--anchor-y) + var(--peek-y))) scale(calc(var(--stage-scale) * 0.94));
+    transform: translate(calc(var(--anchor-x) + var(--peek-x)), calc(var(--anchor-y) + var(--peek-y)));
   }
-  70% {
+  to {
     opacity: 1;
-    transform: translate(calc(var(--anchor-x) + var(--hover-x) * 0.45), calc(var(--anchor-y) + var(--hover-y) * 0.45)) scale(calc(var(--stage-scale) * 1.015));
-  }
-  100% {
-    opacity: 1;
-    transform: translate(var(--anchor-x), var(--anchor-y)) scale(var(--stage-scale));
+    transform: translate(var(--anchor-x), var(--anchor-y));
   }
 }
-
-/* Act 1 shy two-stage peek: ear tips appear, brief pause, then full curious peek */
-@keyframes shy-peek {
-  0% {
+@keyframes disappear {
+  from {
+    opacity: 1;
+    transform: translate(var(--anchor-x), var(--anchor-y));
+  }
+  to {
     opacity: 0;
-    transform: translate(calc(var(--anchor-x) + var(--peek-x)), calc(var(--anchor-y) + var(--peek-y))) scale(calc(var(--stage-scale) * 0.92));
+    transform: translate(calc(var(--anchor-x) + var(--exit-x)), calc(var(--anchor-y) + var(--exit-y)));
   }
-  34% {
-    opacity: 0.92;
-    transform: translate(calc(var(--anchor-x) + var(--half-peek-x)), calc(var(--anchor-y) + var(--half-peek-y))) scale(calc(var(--stage-scale) * 0.97));
-  }
-  62% {
-    opacity: 0.95;
-    transform: translate(calc(var(--anchor-x) + var(--half-peek-x)), calc(var(--anchor-y) + var(--half-peek-y))) scale(calc(var(--stage-scale) * 0.97));
-  }
-  100% {
-    opacity: 1;
-    transform: translate(var(--anchor-x), var(--anchor-y)) scale(var(--stage-scale));
-  }
-}
-
-@keyframes hop-exit {
-  0% {
-    opacity: 1;
-    transform: translate(var(--anchor-x), var(--anchor-y)) scale(var(--stage-scale));
-  }
-  28% {
-    opacity: 1;
-    transform: translate(calc(var(--anchor-x) + var(--anticipation-x)), calc(var(--anchor-y) + var(--anticipation-y))) scale(calc(var(--stage-scale) * 1.04)) rotate(var(--tilt));
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(var(--anchor-x) + var(--exit-x)), calc(var(--anchor-y) + var(--exit-y))) scale(calc(var(--stage-scale) * 0.9)) rotate(calc(var(--tilt) * -1.4));
-  }
-}
-
-@keyframes breathe {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.016, 1.022) rotate(calc(var(--tilt) * 0.35)); }
-}
-
-@keyframes ear-twitch {
-  0% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(calc(var(--tilt) * 1.6)) scale(1.02, 1.04); }
-  50% { transform: rotate(calc(var(--tilt) * -0.7)) scale(1, 0.99); }
-  75% { transform: rotate(calc(var(--tilt) * 1.1)) scale(1.01, 1.025); }
-  100% { transform: rotate(0deg) scale(1); }
-}
-
-@keyframes head-tilt {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  28%, 72% { transform: rotate(calc(var(--tilt) * 1.85)) scale(1.018); }
-}
-
-@keyframes curious-nudge {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  45% { transform: translate(var(--hover-x), var(--hover-y)) scale(1.025); }
-}
-
-@keyframes shy-flinch {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  38% { transform: translate(calc(var(--half-peek-x) * 0.65), calc(var(--half-peek-y) * 0.65)) scale(0.95); }
 }
 
 @media (max-width: 760px) {
   .rabbitButton { width: 76px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rabbitButton,
-  .stage_shy,
-  .stage_farewell {
-    animation: appear-reduced 220ms ease-out both;
-  }
-  .rig { transform: none; transition: none; }
-  .asset,
-  .gesture_twitch .asset,
-  .gesture_tilt .asset,
-  .gesture_nudge .asset,
-  .gesture_flinch .asset {
-    animation: none;
-    transition: filter 200ms ease;
-  }
-  .rabbitButton:hover .asset { transform: none; }
+  .rabbitButton { animation: appear-reduced 220ms ease-out both; }
   .exiting { animation: disappear-reduced 180ms ease-in both; }
 }
 @keyframes appear-reduced { from { opacity: 0; } to { opacity: 1; } }

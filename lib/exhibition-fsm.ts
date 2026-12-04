@@ -34,7 +34,7 @@ export type ExhibitionAction =
   | { type: "GOTO_ARTWORK"; index: number };
 
 export const COMPLETION_KEY = "white-rabbit:completed:v2";
-export const RABBIT_EXIT_MS = 280;
+export const RABBIT_EXIT_MS = 220;
 
 const OPPOSITE_EDGE: Record<RabbitEdge, RabbitEdge> = {
   top: "bottom",
