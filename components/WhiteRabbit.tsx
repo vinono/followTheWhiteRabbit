@@ -20,14 +20,26 @@ function subscribeToWidth(callback: () => void) {
   return () => query.removeEventListener("change", callback);
 }
 function isNarrow() { return window.matchMedia("(max-width: 760px)").matches; }
-function serverWidth() { return false; }
+function serverFalse() { return false; }
+
+function subscribeToReducedMotion(callback: () => void) {
+  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+function isReducedMotion() { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
 
 export function WhiteRabbit({ edge, position, stage, isExiting, onClick }: WhiteRabbitProps) {
-  const narrow = useSyncExternalStore(subscribeToWidth, isNarrow, serverWidth);
+  const narrow = useSyncExternalStore(subscribeToWidth, isNarrow, serverFalse);
+  const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, isReducedMotion, serverFalse);
   // Keep the smaller phone cue on a horizontal frame edge, away from the centre.
   const safeEdge = narrow && (edge === "left" || edge === "right")
     ? edge === "left" ? "top" : "bottom"
     : edge;
+
+  const assetVariant = reducedMotion ? "v1" : "anim";
+  const assetWidth = !reducedMotion && safeEdge === "top" ? 280 : 220;
+  const assetHeight = !reducedMotion && safeEdge === "top" ? 186 : 330;
 
   return (
     <button
@@ -42,10 +54,10 @@ export function WhiteRabbit({ edge, position, stage, isExiting, onClick }: White
     >
       <Image
         className={styles.asset}
-        src={`/rabbit/white-rabbit-${safeEdge}-v1.webp`}
+        src={`/rabbit/white-rabbit-${safeEdge}-${assetVariant}.webp`}
         alt=""
-        width={512}
-        height={768}
+        width={reducedMotion ? 512 : assetWidth}
+        height={reducedMotion ? 768 : assetHeight}
         sizes="(max-width: 760px) 76px, 100px"
         draggable={false}
         priority

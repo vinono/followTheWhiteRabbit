@@ -17,8 +17,8 @@ export const exhibition = {
   collectionLabel: "In transit",
   description: "A quiet exhibition of encounters in transit.",
   about: [
-    "穿过旋梯与长廊，城市沉入地下。车门开合之间，陌生人肩并着肩，各自停留在屏幕的微光里。",
-    "有人闭眼漂流，有人把头轻靠在另一个人肩上，也有人在专座前相视而笑，或隔着人群几乎相遇。地铁不问归处，只载着这些未曾说出口的片刻向前。",
+    "穿过长廊，城市沉入地下。",
+    "车门开合，陌生人在微光里独自漂流、借一寸肩、或几乎相遇。",
     "请停下来。等待那只白兔出现。",
   ],
 };

@@ -188,7 +188,9 @@ describe("Exhibition visitor flow", () => {
     })));
     render(<Exhibition />);
     start(); await reveal();
-    expect(screen.getByRole("button", { name: "Follow the White Rabbit" })).toBeTruthy();
+    const rabbit = screen.getByRole("button", { name: "Follow the White Rabbit" });
+    expect(rabbit).toBeTruthy();
+    expect(rabbit.querySelector("img")?.getAttribute("src")).toContain("-v1.webp");
     expect(screen.queryByRole("button", { name: "Next artwork" })).toBeNull();
   });
 

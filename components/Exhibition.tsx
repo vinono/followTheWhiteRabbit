@@ -19,10 +19,10 @@ import { TransitTicket } from "./TransitTicket";
 
 const artworkSizes = "(max-width: 760px) calc(100vw - 3rem), min(760px, 58vw)";
 const rabbitAssets = [
-  "/rabbit/white-rabbit-top-v1.webp",
-  "/rabbit/white-rabbit-bottom-v1.webp",
-  "/rabbit/white-rabbit-left-v1.webp",
-  "/rabbit/white-rabbit-right-v1.webp",
+  "/rabbit/white-rabbit-top-anim.webp",
+  "/rabbit/white-rabbit-bottom-anim.webp",
+  "/rabbit/white-rabbit-left-anim.webp",
+  "/rabbit/white-rabbit-right-anim.webp",
 ] as const;
 
 export function Exhibition() {
