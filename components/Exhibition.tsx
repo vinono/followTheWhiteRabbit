@@ -4,7 +4,7 @@ import Image, { getImageProps } from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { artworks, exhibition, getArtworkUrl } from "../content/artworks";
-import { useExhibitionFSM } from "../lib/exhibition-fsm";
+import { getRabbitStage, useExhibitionFSM } from "../lib/exhibition-fsm";
 import {
   buildTransitTicketSummary,
   readJourneyRecord,
@@ -287,6 +287,7 @@ export function Exhibition() {
                 <WhiteRabbit
                   edge={rabbit.edge}
                   position={rabbit.position}
+                  stage={getRabbitStage(current, artworks.length, completed)}
                   isExiting={status === "RABBIT_EXITING"}
                   onClick={onRabbitClick}
                 />

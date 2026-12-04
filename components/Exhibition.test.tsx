@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Exhibition } from "./Exhibition";
 import { artworks } from "../content/artworks";
-import { COMPLETION_KEY } from "../lib/exhibition-fsm";
+import { COMPLETION_KEY, RABBIT_EXIT_MS } from "../lib/exhibition-fsm";
 
 async function advance(milliseconds: number) {
   await act(async () => { vi.advanceTimersByTime(milliseconds); });
@@ -100,7 +100,7 @@ describe("Exhibition visitor flow", () => {
       fireEvent.click(rabbit);
       fireEvent.click(rabbit);
       expect(screen.queryByRole("heading", { name: "END" })).toBeNull();
-      await advance(200);
+      await advance(RABBIT_EXIT_MS);
     }
     expect(screen.getByRole("heading", { name: "END" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Restart" })).toBeNull();
@@ -130,7 +130,7 @@ describe("Exhibition visitor flow", () => {
     for (let index = 0; index < artworks.length; index++) {
       await reveal(index);
       fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
-      await advance(200);
+      await advance(RABBIT_EXIT_MS);
     }
     expect(screen.getByRole("heading", { name: "END" })).toBeTruthy();
 
@@ -155,7 +155,7 @@ describe("Exhibition visitor flow", () => {
     await reveal();
     const first = screen.getByRole("button", { name: "Follow the White Rabbit" }).querySelector("img")?.getAttribute("src");
     fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
-    await advance(200);
+    await advance(RABBIT_EXIT_MS);
     await reveal(1);
     const second = screen.getByRole("button", { name: "Follow the White Rabbit" }).querySelector("img")?.getAttribute("src");
     expect(first).toContain("bottom");
@@ -172,7 +172,7 @@ describe("Exhibition visitor flow", () => {
     for (let i = 0; i < 5; i++) {
       await reveal(i);
       fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
-      await advance(200);
+      await advance(RABBIT_EXIT_MS);
     }
     await reveal(5);
     const rabbit = screen.getByRole("button", { name: "Follow the White Rabbit" });
@@ -209,7 +209,7 @@ describe("Exhibition visitor flow", () => {
     expect(rabbit).toBeTruthy();
     expect(screen.getByRole("button", { name: "Browse artworks" })).toBeTruthy();
     fireEvent.click(rabbit);
-    await advance(200);
+    await advance(RABBIT_EXIT_MS);
     expect(screen.getByRole("heading", { name: "END" })).toBeTruthy();
   });
 
@@ -232,7 +232,7 @@ describe("Exhibition visitor flow", () => {
       fireEvent.error(screen.getByAltText(artworks[0].alt));
     });
     fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
-    await advance(200);
+    await advance(RABBIT_EXIT_MS);
     expect(screen.getByAltText(artworks[1].alt)).toBeTruthy();
   });
 
@@ -245,7 +245,7 @@ describe("Exhibition visitor flow", () => {
         await advance(9000);
       }
       fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
-      await advance(200);
+      await advance(RABBIT_EXIT_MS);
     }
     expect(screen.getByRole("heading", { name: "END" })).toBeTruthy();
 

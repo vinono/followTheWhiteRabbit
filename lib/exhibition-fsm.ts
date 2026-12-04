@@ -34,6 +34,43 @@ export type ExhibitionAction =
   | { type: "GOTO_ARTWORK"; index: number };
 
 export const COMPLETION_KEY = "white-rabbit:completed:v2";
+export const RABBIT_EXIT_MS = 280;
+
+const OPPOSITE_EDGE: Record<RabbitEdge, RabbitEdge> = {
+  top: "bottom",
+  bottom: "top",
+  left: "right",
+  right: "left",
+};
+
+export type RabbitStage = "shy" | "curious" | "farewell";
+
+export function getRabbitStage(index: number, total: number, completed: boolean): RabbitStage {
+  if (index >= total - 2) return "farewell";
+  if (!completed && index < Math.min(4, Math.ceil(total / 3))) return "shy";
+  return "curious";
+}
+
+export function selectNextRabbitEdge(
+  permitted: RabbitEdge[],
+  lastEdge: RabbitEdge | null,
+  narrow: boolean,
+  randomValue = Math.random(),
+): RabbitEdge {
+  const vertical = permitted.filter((edge) => edge === "top" || edge === "bottom");
+  const edges: RabbitEdge[] = narrow ? (vertical.length ? vertical : ["top", "bottom"]) : permitted;
+
+  // Direction 5: Prefer the opposite edge so the rabbit feels like it slipped behind the frame.
+  if (lastEdge) {
+    const opposite = OPPOSITE_EDGE[lastEdge];
+    if (edges.includes(opposite)) return opposite;
+  }
+
+  const alternatives = edges.filter((edge) => edge !== lastEdge);
+  const candidates = alternatives.length ? alternatives : edges;
+  return candidates[Math.floor(randomValue * candidates.length)];
+}
+
 export const initialExhibition: ExhibitionModel = {
   current: 0, status: "INTRO", rabbit: null, completed: false, generation: 0, imageFailed: false,
 };
@@ -107,11 +144,7 @@ export function useExhibitionFSM(isDockOpen: boolean) {
     const allowed = artworks[current].allowedEdges;
     const permitted: RabbitEdge[] = allowed?.length ? allowed : ["top", "bottom", "left", "right"];
     const narrow = window.matchMedia("(max-width: 760px)").matches;
-    const vertical = permitted.filter((edge) => edge === "top" || edge === "bottom");
-    const edges: RabbitEdge[] = narrow ? (vertical.length ? vertical : ["top", "bottom"]) : permitted;
-    const alternatives = edges.filter((edge) => edge !== lastEdgeRef.current);
-    const candidates = alternatives.length ? alternatives : edges;
-    const edge = candidates[Math.floor(Math.random() * candidates.length)];
+    const edge = selectNextRabbitEdge(permitted, lastEdgeRef.current, narrow);
     lastEdgeRef.current = edge;
     return { edge, position: 28 + Math.random() * 44 };
   }, [current]);
@@ -127,7 +160,7 @@ export function useExhibitionFSM(isDockOpen: boolean) {
         delay = 500 + Math.floor(Math.random() * 501);
         action = { type: "SPAWN_RABBIT", generation };
         break;
-      case "RABBIT_EXITING": delay = 200; action = { type: "FINISH_EXIT", generation }; break;
+      case "RABBIT_EXITING": delay = RABBIT_EXIT_MS; action = { type: "FINISH_EXIT", generation }; break;
       default: return;
     }
     const timer = setTimeout(() => dispatch(action), delay);

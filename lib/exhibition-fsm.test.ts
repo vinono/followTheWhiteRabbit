@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { initialExhibition, transitionExhibition, type ExhibitionModel, type RabbitPlacement } from "./exhibition-fsm";
+import {
+  getRabbitStage,
+  initialExhibition,
+  selectNextRabbitEdge,
+  transitionExhibition,
+  type ExhibitionModel,
+  type RabbitPlacement,
+} from "./exhibition-fsm";
 import { artworks } from "../content/artworks";
 
 const rabbit: RabbitPlacement = { edge: "top", position: 42 };
@@ -87,5 +94,16 @@ describe("exhibition progression invariants", () => {
     const next = transitionExhibition(exiting, { type: "FINISH_EXIT", generation: exiting.generation });
     expect(next.current).toBe(1);
     expect(next.imageFailed).toBe(false);
+  });
+
+  it("prefers the opposite edge for cross-frame continuity and progresses through narrative stages", () => {
+    expect(selectNextRabbitEdge(["left", "right", "bottom"], "left", false, 0)).toBe("right");
+    expect(selectNextRabbitEdge(["top", "bottom"], "bottom", false, 0)).toBe("top");
+    expect(selectNextRabbitEdge(["left", "right"], "top", true, 0)).toBe("bottom");
+
+    expect(getRabbitStage(0, 14, false)).toBe("shy");
+    expect(getRabbitStage(5, 14, false)).toBe("curious");
+    expect(getRabbitStage(12, 14, false)).toBe("farewell");
+    expect(getRabbitStage(0, 14, true)).toBe("curious");
   });
 });
