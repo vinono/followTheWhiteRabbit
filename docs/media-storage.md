@@ -8,10 +8,14 @@
 
 | 区域 | 内容 | 可见性 |
 | --- | --- | --- |
-| `find-white-rabbit-originals` | 相机/Instagram 导出的原文件 | 私有，仅摄影师和维护者可访问 |
-| `find-white-rabbit-web` | 供展览显示的压缩衍生图 | 公开 CDN 读取 |
+| 相机 / Instagram 导出的原文件 | 未压缩的源照片 | 私有，保存在项目之外，不上传 |
+| Vercel Blob 公开存储 | 供展览显示的 JPEG 衍生图 | 公开 URL 读取 |
 
-推荐 Cloudflare R2 作为对象存储，配合一个专用子域名（例如 `images.example.com`）。它适合小型静态摄影展：文件不进 Git、可直接由 CDN 交付，也不需要数据库或媒体服务。
+线上使用 Vercel Blob（Store 名 `follow-the-white-rabbit-blob`，ID `store_FloJtwwb5PiCb5h0`，区域 HND1）。它适合小型静态摄影展：文件不进 Git，由 Vercel CDN 直接交付，不需要数据库或媒体服务。存储基数址：
+
+```text
+https://flojtwwb5picb5h0.public.blob.vercel-storage.com
+```
 
 ## 本地开发
 
@@ -20,38 +24,54 @@
 作品数据只保存稳定对象键，例如：
 
 ```ts
-"201807/17886990100240451.jpg"
+"17940891781080539.jpg"
 ```
 
 不保存机器路径，也不保存会失效的第三方链接。
 
 ## 发布时切换
 
-上传已经处理过的展示图到公开 bucket，保持与 `content/artworks.ts` 相同的目录和文件名；然后在部署平台设置：
+在 Vercel 项目的 Production 环境变量中设置（不要带结尾斜杠）：
 
 ```bash
-NEXT_PUBLIC_MEDIA_BASE_URL=https://images.example.com
+NEXT_PUBLIC_MEDIA_BASE_URL=https://flojtwwb5picb5h0.public.blob.vercel-storage.com
 ```
 
 页面会自动从：
 
 ```text
-/api/artwork/201807/17940891781080539.jpg
+/api/artwork/17940891781080539.jpg
 ```
 
 切换到：
 
 ```text
-https://images.example.com/201807/17940891781080539.jpg
+https://flojtwwb5picb5h0.public.blob.vercel-storage.com/17940891781080539.jpg
 ```
 
 无需修改组件或把图片加入 Git。
 
+## 新增或替换作品
+
+1. 把处理好的展示图放进本地 `media/`，文件名与 `content/artworks.ts` 里的 key 一致。
+2. 用同一文件名上传到 Blob 存储，key 必须完全一致。
+3. 线上只上传 `content/artworks.ts` 中列出的 key；不要批量上传整个本地 `media/` 目录。
+
+上传方式任选其一：
+
+- **Vercel 控制台**：Storage → `follow-the-white-rabbit-blob` → Manage Blobs → Upload。
+- **`@vercel/blob` SDK**：使用项目环境变量里的 `BLOB_READ_WRITE_TOKEN`，设置 `access: "public"`、`addRandomSuffix: false`、`cacheControlMaxAge: 2592000`。
+
+上传后用 `curl -I` 确认对象返回 `200`。页面只引用 `content/artworks.ts` 中列出的 key，缺图时该作品会触发加载失败兜底。
+
+## 凭证
+
+`BLOB_READ_WRITE_TOKEN` 由连接 Blob 存储的 Vercel 项目自动注入，不要写进仓库或对话记录。需要作废时在 Store 的 Settings → Rotate Credentials 里轮换，可以选择让旧凭证延迟过期（最长 30 天），连接项目的环境变量会自动更新为新的值。
+
 ## 上传前处理
 
 1. 保留本地原件，不覆盖。
-2. 每张生成最大边 1600px 的 JPEG（质量约 82）和 AVIF/WebP 衍生版。
-3. 当前首版可先上传 JPEG；图片总量很小，后续再接入格式协商。
-4. 展示图可以公开；原件 bucket 必须保持私有，禁用列表浏览和公开写入。
+2. 每张生成最大边 1600px 的 JPEG（质量约 82）。
+3. 展示图可以公开；源原件不进 Git、不上传。
 
-当前 14 件均使用具有固有宽高记录的 JPEG 展示衍生图。发布前逐一确认人物内容风险，只向公开存储上传 `content/artworks.ts` 中列出的 key；不要批量上传整个本地 `media/` 目录。
+当前 17 件均使用具有固有宽高记录的 JPEG 展示衍生图。发布前逐一确认人物内容风险，只向公开存储上传 `content/artworks.ts` 中列出的 key。
