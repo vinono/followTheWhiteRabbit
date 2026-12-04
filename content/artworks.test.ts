@@ -13,9 +13,9 @@ afterEach(() => {
 });
 
 describe("public artwork media", () => {
-  it("defines 18 web-ready JPG keys with intrinsic dimensions and public metadata", () => {
-    expect(artworks).toHaveLength(18);
-    expect(new Set(artworks.map((artwork) => artwork.file))).toHaveLength(18);
+  it("defines 17 web-ready JPG keys with intrinsic dimensions and public metadata", () => {
+    expect(artworks).toHaveLength(17);
+    expect(new Set(artworks.map((artwork) => artwork.file))).toHaveLength(17);
 
     for (const artwork of artworks) {
       expect(artwork.file).toMatch(/\.jpg$/);

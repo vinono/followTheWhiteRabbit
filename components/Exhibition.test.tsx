@@ -158,8 +158,8 @@ describe("Exhibition visitor flow", () => {
     await advance(RABBIT_EXIT_MS);
     await reveal(1);
     const second = screen.getByRole("button", { name: "Follow the White Rabbit" }).querySelector("img")?.getAttribute("src");
-    expect(first).toContain("bottom");
-    expect(second).toContain("top");
+    expect(first).toContain("top");
+    expect(second).toContain("bottom");
   });
 
   it("uses a vertical safe edge on narrow screens", async () => {

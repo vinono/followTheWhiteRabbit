@@ -32,7 +32,6 @@ const mediaUrl = (file: string) => {
 
 // Keep only object keys here. The original files remain outside Git.
 const source: Omit<Artwork, "label">[] = [
-  { file: "18024745366153796.jpg", alt: "仰望深色建筑中庭，光环与螺旋结构向高处收束", title: "Rabbit Hole / 兔子洞", width: 1080, height: 810, allowedEdges: ["bottom", "right", "left"] },
   { file: "17941740331294347.jpg", alt: "地铁换乘通道内，人们背影沿着顶部斜光向前行进", title: "Passage / 通道", width: 1019, height: 1019, allowedEdges: ["top", "left", "right"] },
   { file: "17940891781080539.jpg", alt: "一名女子站在地铁车门旁，望向玻璃中的倒影", title: "Threshold / 临界", width: 1080, height: 1080, allowedEdges: ["bottom", "right"] },
   { file: "17956356046161242.jpg", alt: "一名短发女子站在地铁车门旁低头看手机", title: "Blue Light / 蓝光", width: 1080, height: 1080, allowedEdges: ["left", "bottom", "right"] },
