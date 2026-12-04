@@ -10,6 +10,7 @@ interface GalleryDockProps {
   dialogRef: Ref<HTMLElement>;
   onChoose: (index: number) => void;
   onClose: () => void;
+  onOpenTicket?: () => void;
 }
 
 const count = artworks.length;
@@ -19,7 +20,7 @@ const WHEEL_STEP_THRESHOLD = 65;
 const FADE_START = 3;
 const FADE_END = 3.7;
 
-export function GalleryDock({ current, dialogRef, onChoose, onClose }: GalleryDockProps) {
+export function GalleryDock({ current, dialogRef, onChoose, onClose, onOpenTicket }: GalleryDockProps) {
   const [centre, setCentre] = useState(current ?? 0);
   const [dragOffset, setDragOffset] = useState(0);
   const orbitRef = useRef<HTMLDivElement | null>(null);
@@ -103,7 +104,19 @@ export function GalleryDock({ current, dialogRef, onChoose, onClose }: GalleryDo
           <p className={styles.eyebrow}>THE COLLECTION</p>
           <h2>回到某个瞬间</h2>
         </div>
-        <button className={styles.close} onClick={onClose} aria-label="Close gallery dock">×</button>
+        <div className={styles.headerActions}>
+          {onOpenTicket && (
+            <button
+              type="button"
+              className={styles.ticketButton}
+              onClick={onOpenTicket}
+              aria-haspopup="dialog"
+            >
+              观展车票 <span aria-hidden="true">↗</span>
+            </button>
+          )}
+          <button className={styles.close} onClick={onClose} aria-label="Close gallery dock">×</button>
+        </div>
       </header>
       <div
         ref={orbitRef}

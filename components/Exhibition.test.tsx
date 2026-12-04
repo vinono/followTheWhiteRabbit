@@ -135,12 +135,13 @@ describe("Exhibition visitor flow", () => {
     expect(screen.getByRole("heading", { name: "END" })).toBeTruthy();
 
     openDock();
-    const close = screen.getByRole("button", { name: "Close gallery dock" });
-    expect(document.activeElement).toBe(close);
+    const dockDialog = screen.getByRole("dialog", { name: "Browse artworks" });
+    const ticketEntry = within(dockDialog).getByRole("button", { name: "观展车票" });
+    expect(document.activeElement).toBe(ticketEntry);
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close gallery" }));
     fireEvent.keyDown(window, { key: "Tab" });
-    expect(document.activeElement).toBe(close);
+    expect(document.activeElement).toBe(ticketEntry);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Browse artworks" }));
     openDock();
@@ -258,5 +259,28 @@ describe("Exhibition visitor flow", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(ticketTrigger);
+  });
+
+  it("supports opening transit ticket from the gallery dock and zooming revisited photographs", async () => {
+    restoreCompletedVisit();
+    openDock();
+    selectFromGallery(5);
+    await loadPhoto(4);
+
+    // Zoom into revisited photograph
+    const zoomTrigger = screen.getByRole("button", { name: "放大查看作品 05" });
+    fireEvent.click(zoomTrigger);
+    expect(screen.getByRole("dialog", { name: artworks[4].title })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(zoomTrigger);
+
+    // Reopen transit ticket directly from the dock header while on artwork 05
+    openDock();
+    fireEvent.click(screen.getByRole("button", { name: /观展车票/ }));
+    expect(screen.getByRole("dialog", { name: "Follow the white rabbit" })).toBeTruthy();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Browse artworks" }));
   });
 });

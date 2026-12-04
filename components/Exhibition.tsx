@@ -18,23 +18,34 @@ import { GalleryDock } from "./GalleryDock";
 import { TransitTicket } from "./TransitTicket";
 
 const artworkSizes = "(max-width: 760px) calc(100vw - 3rem), min(760px, 58vw)";
+const rabbitAssets = [
+  "/rabbit/white-rabbit-top-v1.webp",
+  "/rabbit/white-rabbit-bottom-v1.webp",
+  "/rabbit/white-rabbit-left-v1.webp",
+  "/rabbit/white-rabbit-right-v1.webp",
+] as const;
 
 export function Exhibition() {
   const [isDockOpen, setIsDockOpen] = useState(false);
   const [ticketSummary, setTicketSummary] = useState<TransitTicketSummary | null>(null);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
   const dockRef = useRef<HTMLElement | null>(null);
   const dockTriggerRef = useRef<HTMLButtonElement | null>(null);
   const ticketRef = useRef<HTMLElement | null>(null);
   const ticketTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const ticketReturnFocusRef = useRef<"end" | "dock">("end");
+  const lightboxRef = useRef<HTMLElement | null>(null);
+  const zoomTriggerRef = useRef<HTMLButtonElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
   const wasDockOpen = useRef(false);
   const wasTicketOpen = useRef(false);
+  const wasZoomOpen = useRef(false);
   const startedAtRef = useRef<number | null>(null);
   const dwellByArtworkRef = useRef<Record<number, number>>({});
   const latestJourneyRef = useRef<JourneyRecord | null>(null);
 
   const isTicketOpen = ticketSummary !== null;
-  const isOverlayOpen = isDockOpen || isTicketOpen;
+  const isOverlayOpen = isDockOpen || isTicketOpen || isZoomOpen;
 
   const {
     current, status, rabbit, completed, generation, imageFailed,
@@ -44,7 +55,14 @@ export function Exhibition() {
   const artwork = artworks[current];
   const isIntro = status === "INTRO";
   const isEnding = status === "ENDING";
+  const canZoom = completed && !isIntro && !isEnding && !imageFailed && status !== "LOADING_ARTWORK";
   const nextArtwork = isIntro ? artworks[0] : artworks[current + 1];
+
+  if (isIntro) {
+    for (const src of rabbitAssets) {
+      preload(src, { as: "image", fetchPriority: "low" });
+    }
+  }
 
   if (nextArtwork && !isEnding) {
     const { props } = getImageProps({
@@ -64,12 +82,18 @@ export function Exhibition() {
 
   const closeDock = useCallback(() => setIsDockOpen(false), []);
   const closeTicket = useCallback(() => setTicketSummary(null), []);
+  const closeZoom = useCallback(() => setIsZoomOpen(false), []);
 
-  const openTicket = useCallback(() => {
+  const openTicket = useCallback((source: "end" | "dock" = "end") => {
+    ticketReturnFocusRef.current = source;
     setIsDockOpen(false);
+    setIsZoomOpen(false);
     const record = latestJourneyRef.current ?? readJourneyRecord();
     setTicketSummary(buildTransitTicketSummary(record));
   }, []);
+
+  const openTicketFromEnd = useCallback(() => openTicket("end"), [openTicket]);
+  const openTicketFromDock = useCallback(() => openTicket("dock"), [openTicket]);
 
   const handleStart = useCallback(() => {
     if (!completed || startedAtRef.current === null) {
@@ -129,14 +153,22 @@ export function Exhibition() {
 
   // Manage focus trap and keyboard dismissal for active modal overlays.
   useEffect(() => {
-    if (wasDockOpen.current && !isDockOpen && !isTicketOpen) dockTriggerRef.current?.focus();
+    if (wasDockOpen.current && !isDockOpen && !isTicketOpen && !isZoomOpen) dockTriggerRef.current?.focus();
     wasDockOpen.current = isDockOpen;
-    if (wasTicketOpen.current && !isTicketOpen && !isDockOpen) ticketTriggerRef.current?.focus();
+    if (wasTicketOpen.current && !isTicketOpen && !isDockOpen && !isZoomOpen) {
+      if (ticketReturnFocusRef.current === "end") {
+        ticketTriggerRef.current?.focus();
+      } else {
+        dockTriggerRef.current?.focus();
+      }
+    }
     wasTicketOpen.current = isTicketOpen;
+    if (wasZoomOpen.current && !isZoomOpen && !isDockOpen && !isTicketOpen) zoomTriggerRef.current?.focus();
+    wasZoomOpen.current = isZoomOpen;
 
     if (!isOverlayOpen) return;
-    const dialog = isTicketOpen ? ticketRef.current : dockRef.current;
-    const closeActive = isTicketOpen ? closeTicket : closeDock;
+    const dialog = isZoomOpen ? lightboxRef.current : isTicketOpen ? ticketRef.current : dockRef.current;
+    const closeActive = isZoomOpen ? closeZoom : isTicketOpen ? closeTicket : closeDock;
     dialog?.querySelector<HTMLButtonElement>("button")?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -155,7 +187,7 @@ export function Exhibition() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isDockOpen, isTicketOpen, isOverlayOpen, closeDock, closeTicket]);
+  }, [isDockOpen, isTicketOpen, isZoomOpen, isOverlayOpen, closeDock, closeTicket, closeZoom]);
 
   useEffect(() => {
     if (generation > 0) stageRef.current?.focus({ preventScroll: true });
@@ -196,7 +228,7 @@ export function Exhibition() {
             </div>
           </article>
         ) : isEnding ? (
-          <EndScreen onOpenTicket={openTicket} ticketTriggerRef={ticketTriggerRef} />
+          <EndScreen onOpenTicket={openTicketFromEnd} ticketTriggerRef={ticketTriggerRef} />
         ) : (
           <>
             <div className="frameScene">
@@ -210,18 +242,45 @@ export function Exhibition() {
                     </button>
                   </div>
                 ) : (
-                  <Image
-                    key={generation}
-                    className={`artwork ${status === "LOADING_ARTWORK" ? "isLoading" : "isLoaded"}`}
-                    src={getArtworkUrl(artwork)}
-                    alt={artwork.alt}
-                    width={artwork.width}
-                    height={artwork.height}
-                    onLoad={onArtworkLoaded}
-                    onError={onArtworkError}
-                    priority
-                    sizes={artworkSizes}
-                  />
+                  <div className={`artworkSurface ${status === "LOADING_ARTWORK" ? "isLoading" : ""}`}>
+                    {completed ? (
+                      <button
+                        ref={zoomTriggerRef}
+                        type="button"
+                        className="artworkZoomTrigger"
+                        onClick={() => { if (canZoom) setIsZoomOpen(true); }}
+                        disabled={!canZoom}
+                        aria-label={`放大查看作品 ${artwork.label}`}
+                        aria-haspopup="dialog"
+                      >
+                        <Image
+                          key={generation}
+                          className={`artwork ${status === "LOADING_ARTWORK" ? "isLoading" : "isLoaded"}`}
+                          src={getArtworkUrl(artwork)}
+                          alt={artwork.alt}
+                          width={artwork.width}
+                          height={artwork.height}
+                          onLoad={onArtworkLoaded}
+                          onError={onArtworkError}
+                          priority
+                          sizes={artworkSizes}
+                        />
+                      </button>
+                    ) : (
+                      <Image
+                        key={generation}
+                        className={`artwork ${status === "LOADING_ARTWORK" ? "isLoading" : "isLoaded"}`}
+                        src={getArtworkUrl(artwork)}
+                        alt={artwork.alt}
+                        width={artwork.width}
+                        height={artwork.height}
+                        onLoad={onArtworkLoaded}
+                        onError={onArtworkError}
+                        priority
+                        sizes={artworkSizes}
+                      />
+                    )}
+                  </div>
                 )}
               </div>
               {rabbit && (status === "RABBIT_VISIBLE" || status === "RABBIT_EXITING") && !isOverlayOpen && (
@@ -266,6 +325,7 @@ export function Exhibition() {
             dialogRef={dockRef}
             onChoose={chooseArtwork}
             onClose={closeDock}
+            onOpenTicket={openTicketFromDock}
           />
         </>
       )}
@@ -278,6 +338,45 @@ export function Exhibition() {
             onClose={closeTicket}
           />
         </>
+      )}
+      {isZoomOpen && canZoom && (
+        <section
+          ref={lightboxRef}
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={artwork.title}
+          onClick={closeZoom}
+        >
+          <button
+            type="button"
+            className="lightboxClose"
+            onClick={(event) => {
+              event.stopPropagation();
+              closeZoom();
+            }}
+            aria-label="Close zoomed artwork"
+          >
+            ×
+          </button>
+          <figure className="lightboxFigure" onClick={(event) => event.stopPropagation()}>
+            <div className="lightboxFrame">
+              <Image
+                className="lightboxImage"
+                src={getArtworkUrl(artwork)}
+                alt={artwork.alt}
+                width={artwork.width}
+                height={artwork.height}
+                sizes="92vw"
+                priority
+              />
+            </div>
+            <figcaption className="lightboxCaption">
+              <span>{artwork.label}</span>
+              <span>{artwork.title}</span>
+            </figcaption>
+          </figure>
+        </section>
       )}
     </main>
   );

@@ -19,6 +19,28 @@
 }
 .eyebrow { margin: 0 0 0.5rem; color: #8c8b83; font-size: 9px; letter-spacing: 0.2em; }
 .header h2 { margin: 0; font-family: Georgia, "Songti SC", serif; font-size: 21px; font-weight: 400; letter-spacing: 0.08em; }
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+}
+.ticketButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.35rem 0;
+  border: 0;
+  border-bottom: 1px solid #d2d2ca;
+  background: none;
+  color: #5e5e56;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+.ticketButton:hover { color: #20201d; border-color: #20201d; }
+.ticketButton:focus-visible { outline: 2px solid #747469; outline-offset: 4px; }
 .close {
   display: grid;
   place-items: center;
