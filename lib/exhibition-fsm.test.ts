@@ -56,12 +56,36 @@ describe("exhibition progression invariants", () => {
     expect(transitionExhibition(next, { type: "ARTWORK_LOADED", generation: 8, rabbit })).toBe(next);
   });
 
-  it("restores completion without skipping intro, and keeps revisited photos in quiet viewing mode without rabbit", () => {
+  it("restores completion without skipping intro, and reveals the rabbit immediately on revisited photos", () => {
     const restored = transitionExhibition(initialExhibition, { type: "RESTORE_COMPLETION" });
     expect(restored.status).toBe("INTRO");
     const loading = transitionExhibition(restored, { type: "GOTO_ARTWORK", index: 7 });
     const ready = transitionExhibition(loading, { type: "ARTWORK_LOADED", generation: loading.generation, rabbit });
-    expect(ready.status).toBe("VIEWING");
-    expect(ready.rabbit).toBeNull();
+    expect(ready.status).toBe("RABBIT_VISIBLE");
+    expect(ready.rabbit).toEqual(rabbit);
+    expect(ready.imageFailed).toBe(false);
+  });
+
+  it("recovers from image load errors by exposing the rabbit and supporting retry", () => {
+    const loading = transitionExhibition(initialExhibition, { type: "START" });
+    const stale = transitionExhibition(loading, { type: "ARTWORK_ERROR", generation: 0, rabbit });
+    expect(stale).toBe(loading);
+
+    const errored = transitionExhibition(loading, { type: "ARTWORK_ERROR", generation: loading.generation, rabbit });
+    expect(errored.status).toBe("RABBIT_VISIBLE");
+    expect(errored.imageFailed).toBe(true);
+    expect(errored.rabbit).toEqual(rabbit);
+
+    const retried = transitionExhibition(errored, { type: "RETRY_ARTWORK" });
+    expect(retried.status).toBe("LOADING_ARTWORK");
+    expect(retried.current).toBe(0);
+    expect(retried.imageFailed).toBe(false);
+    expect(retried.generation).toBe(errored.generation + 1);
+
+    const erroredAgain = transitionExhibition(retried, { type: "ARTWORK_ERROR", generation: retried.generation, rabbit });
+    const exiting = transitionExhibition(erroredAgain, { type: "CLICK_RABBIT" });
+    const next = transitionExhibition(exiting, { type: "FINISH_EXIT", generation: exiting.generation });
+    expect(next.current).toBe(1);
+    expect(next.imageFailed).toBe(false);
   });
 });

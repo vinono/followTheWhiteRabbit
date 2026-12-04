@@ -88,4 +88,51 @@ describe("circular photograph gallery", () => {
       centred(1);
     } finally { vi.unstubAllGlobals(); }
   });
+
+  it("rotates smoothly with vertical mouse wheel and horizontal trackpad wheel", () => {
+    setup(0);
+    const orbit = screen.getByLabelText("环形照片画廊");
+    centred(1);
+    // Small delta accumulates until crossing threshold
+    fireEvent.wheel(orbit, { deltaY: 35 });
+    centred(1);
+    fireEvent.wheel(orbit, { deltaY: 40 });
+    centred(2);
+    // Horizontal trackpad scroll backwards
+    fireEvent.wheel(orbit, { deltaX: -80, deltaY: 5 });
+    centred(1);
+    // Wraps backwards to 14
+    fireEvent.wheel(orbit, { deltaY: -80 });
+    centred(14);
+  });
+
+  it("continuously reveals incoming edge cards during horizontal drag", () => {
+    class TestPointerEvent extends MouseEvent {
+      pointerId = 1;
+      isPrimary = true;
+    }
+    vi.stubGlobal("PointerEvent", TestPointerEvent);
+    try {
+      const { container } = setup(0);
+      const orbit = screen.getByLabelText("环形照片画廊");
+      Object.defineProperty(orbit, "clientWidth", { value: 450 });
+      orbit.setPointerCapture = vi.fn();
+      orbit.hasPointerCapture = () => true;
+      orbit.releasePointerCapture = vi.fn();
+
+      // Artwork 11 sits at offset -4 initially (hidden behind the arc)
+      const edgeCard = container.querySelector<HTMLButtonElement>('button[aria-label="View artwork 11"]')!;
+      expect(edgeCard).toBeTruthy();
+      expect(edgeCard.getAttribute("aria-hidden")).toBe("true");
+
+      // Drag right so offset moves from -4 toward -3.4 (entering smooth fade zone)
+      fireEvent.pointerDown(orbit, { clientX: 200, clientY: 100, button: 0 });
+      fireEvent.pointerMove(orbit, { clientX: 245, clientY: 100 });
+      expect(edgeCard.getAttribute("aria-hidden")).toBe("false");
+      expect(Number(edgeCard.style.opacity)).toBeGreaterThan(0);
+
+      fireEvent.pointerCancel(orbit, { clientX: 245, clientY: 100 });
+      expect(edgeCard.getAttribute("aria-hidden")).toBe("true");
+    } finally { vi.unstubAllGlobals(); }
+  });
 });

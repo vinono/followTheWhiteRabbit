@@ -1,0 +1,261 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  overflow-y: auto;
+  pointer-events: none;
+  animation: ticket-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.card {
+  position: relative;
+  width: min(100%, 380px);
+  padding: 1.65rem 1.75rem 1.5rem;
+  background: #ffffff;
+  border: 1px solid #deded6;
+  box-shadow: 0 22px 48px rgba(24, 24, 20, 0.12), 0 2px 6px rgba(24, 24, 20, 0.04);
+  pointer-events: auto;
+  color: #20201d;
+}
+
+.topRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #efefea;
+}
+
+.mono {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: #8b8b82;
+  text-transform: uppercase;
+}
+
+.titleBlock {
+  margin: 1.15rem 0 1.25rem;
+}
+
+.title {
+  margin: 0 0 0.35rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #191917;
+}
+
+.subtitle {
+  margin: 0;
+  font-family: Georgia, "Songti SC", "STSong", serif;
+  font-size: 12px;
+  color: #6f6f67;
+  letter-spacing: 0.05em;
+}
+
+.routeBlock {
+  margin-bottom: 1.25rem;
+}
+
+.routeMeta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+}
+
+.routeTrack {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 16px;
+}
+
+.routeTrack::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 1px;
+  background: #dcdcd4;
+}
+
+.stopDot {
+  position: relative;
+  z-index: 1;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #b9b9b0;
+}
+
+.stopLongest {
+  width: 11px;
+  height: 11px;
+  background: #20201d;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1.5px #20201d;
+}
+
+.details {
+  margin: 0;
+  display: grid;
+}
+
+.detailRow {
+  padding: 0.72rem 0;
+  border-top: 1px solid #f0f0ea;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.detailRow dd {
+  margin: 0;
+}
+
+.detailSplit {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.detailValue {
+  font-family: Georgia, "Songti SC", "STSong", serif;
+  font-size: 13.5px;
+  color: #20201d;
+  line-height: 1.4;
+}
+
+.stampRow {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0.35rem 0 0.25rem;
+}
+
+.miniEnd {
+  width: 72px;
+  height: auto;
+  transform: rotate(-5deg);
+  color: #1c1c1a;
+}
+
+.perforation {
+  position: relative;
+  margin: 0.75rem -1.75rem 1rem;
+  border-top: 1.5px dashed #d7d7cf;
+}
+
+.perforation::before,
+.perforation::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(247, 247, 243, 0.96);
+  border: 1px solid #deded6;
+}
+
+.perforation::before { left: -10px; }
+.perforation::after { right: -10px; }
+
+.stub {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.quote {
+  margin: 0;
+  font-family: Georgia, "Songti SC", "STSong", serif;
+  font-size: 12.5px;
+  color: #56564f;
+  line-height: 1.65;
+}
+
+.barcode {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  align-items: end;
+  gap: 6px;
+  height: 36px;
+}
+
+.bar {
+  display: block;
+  min-height: 6px;
+  background: #bdbdb4;
+}
+
+.barLongest {
+  background: #1d1d1b;
+}
+
+.stubMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  pointer-events: auto;
+}
+
+.saveButton,
+.closeButton {
+  min-height: 40px;
+  padding: 0.45rem 0.1rem;
+  border: 0;
+  border-bottom: 1px solid #bdbdb5;
+  background: none;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: #20201d;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+
+.closeButton {
+  color: #6b6b63;
+  border-color: transparent;
+}
+
+.saveButton:hover,
+.closeButton:hover {
+  color: #161614;
+  border-color: #161614;
+}
+
+.saveButton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.saveButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid #767676;
+  outline-offset: 4px;
+}
+
+@keyframes ticket-enter {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal { animation: none; }
+}

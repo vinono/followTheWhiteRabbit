@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { type CSSProperties, type PointerEvent, type Ref, useRef, useState } from "react";
+import { type CSSProperties, type PointerEvent, type Ref, useCallback, useEffect, useRef, useState } from "react";
 import { artworks, getArtworkUrl } from "../content/artworks";
 import styles from "./GalleryDock.module.css";
 
@@ -14,19 +14,58 @@ interface GalleryDockProps {
 
 const count = artworks.length;
 const wrap = (index: number) => (index % count + count) % count;
+const wrapOffset = (value: number) => (((value + count / 2) % count) + count) % count - count / 2;
+const WHEEL_STEP_THRESHOLD = 65;
+const FADE_START = 3;
+const FADE_END = 3.7;
 
 export function GalleryDock({ current, dialogRef, onChoose, onClose }: GalleryDockProps) {
   const [centre, setCentre] = useState(current ?? 0);
   const [dragOffset, setDragOffset] = useState(0);
+  const orbitRef = useRef<HTMLDivElement | null>(null);
   const cards = useRef<Array<HTMLButtonElement | null>>([]);
   const gesture = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
+  const wheelAccum = useRef(0);
+  const wheelResetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const move = (step: number, focusCard = false) => {
-    const next = wrap(centre + step);
-    setCentre(next);
-    if (focusCard) requestAnimationFrame(() => cards.current[next]?.focus({ preventScroll: true }));
-  };
+  const move = useCallback((step: number, focusCard = false) => {
+    setCentre((prev) => {
+      const next = wrap(prev + step);
+      if (focusCard) requestAnimationFrame(() => cards.current[next]?.focus({ preventScroll: true }));
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const orbit = orbitRef.current;
+    if (!orbit) return;
+
+    const onWheel = (event: WheelEvent) => {
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+      if (delta === 0) return;
+      event.preventDefault();
+      wheelAccum.current += delta;
+
+      if (wheelResetTimer.current) clearTimeout(wheelResetTimer.current);
+      wheelResetTimer.current = setTimeout(() => {
+        wheelAccum.current = 0;
+      }, 200);
+
+      if (Math.abs(wheelAccum.current) >= WHEEL_STEP_THRESHOLD) {
+        const rawSteps = Math.trunc(wheelAccum.current / WHEEL_STEP_THRESHOLD);
+        const clampedSteps = Math.max(-2, Math.min(2, rawSteps));
+        wheelAccum.current -= rawSteps * WHEEL_STEP_THRESHOLD;
+        move(clampedSteps);
+      }
+    };
+
+    orbit.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      orbit.removeEventListener("wheel", onWheel);
+      if (wheelResetTimer.current) clearTimeout(wheelResetTimer.current);
+    };
+  }, [move]);
 
   const finishDrag = (event: PointerEvent<HTMLDivElement>, cancelled = false) => {
     const active = gesture.current;
@@ -67,6 +106,7 @@ export function GalleryDock({ current, dialogRef, onChoose, onClose }: GalleryDo
         <button className={styles.close} onClick={onClose} aria-label="Close gallery dock">×</button>
       </header>
       <div
+        ref={orbitRef}
         className={`${styles.orbit} ${dragOffset ? styles.dragging : ""}`}
         aria-label="环形照片画廊"
         onPointerDown={(event) => {
@@ -97,16 +137,21 @@ export function GalleryDock({ current, dialogRef, onChoose, onClose }: GalleryDo
       >
         <div className={styles.orbitLine} aria-hidden="true" />
         {artworks.map((item, index) => {
-          const base = wrap(index - centre + count / 2) - count / 2;
-          const offset = base + dragOffset;
+          const offset = wrapOffset(index - centre + dragOffset);
+          const absOffset = Math.abs(offset);
           const angle = offset * 2 * Math.PI / count;
           const depth = 1 - Math.cos(angle);
-          const isVisible = Math.abs(base) <= 3;
+          const isVisible = absOffset < FADE_END;
           const isCentred = index === centre;
+          const opacity = absOffset <= FADE_START
+            ? 1 - absOffset * 0.08
+            : isVisible
+              ? (1 - FADE_START * 0.08) * (1 - (absOffset - FADE_START) / (FADE_END - FADE_START))
+              : 0;
           const style: CSSProperties = {
-            transform: `translate(-50%, 0) translate3d(calc(var(--ring-radius) * ${Math.sin(angle)}), ${depth * 125}px, ${-depth * 160}px) rotateY(${-offset * 8}deg) rotateZ(${offset * 3}deg) scale(${1 - Math.min(Math.abs(offset), 6) * 0.065})`,
-            zIndex: 20 - Math.round(Math.abs(offset) * 2),
-            opacity: isVisible ? 1 - Math.abs(base) * 0.08 : 0,
+            transform: `translate(-50%, 0) translate3d(calc(var(--ring-radius) * ${Math.sin(angle)}), ${depth * 125}px, ${-depth * 160}px) rotateY(${-offset * 8}deg) rotateZ(${offset * 3}deg) scale(${1 - Math.min(absOffset, 6) * 0.065})`,
+            zIndex: 20 - Math.round(absOffset * 2),
+            opacity,
           };
           return (
             <button

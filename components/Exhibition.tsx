@@ -5,22 +5,42 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { artworks, exhibition, getArtworkUrl } from "../content/artworks";
 import { useExhibitionFSM } from "../lib/exhibition-fsm";
+import {
+  buildTransitTicketSummary,
+  readJourneyRecord,
+  saveJourneyRecord,
+  type JourneyRecord,
+  type TransitTicketSummary,
+} from "../lib/journey-stats";
 import { WhiteRabbit } from "./WhiteRabbit";
 import { EndScreen } from "./EndScreen";
 import { GalleryDock } from "./GalleryDock";
+import { TransitTicket } from "./TransitTicket";
 
 const artworkSizes = "(max-width: 760px) calc(100vw - 3rem), min(760px, 58vw)";
 
 export function Exhibition() {
   const [isDockOpen, setIsDockOpen] = useState(false);
+  const [ticketSummary, setTicketSummary] = useState<TransitTicketSummary | null>(null);
   const dockRef = useRef<HTMLElement | null>(null);
   const dockTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const ticketRef = useRef<HTMLElement | null>(null);
+  const ticketTriggerRef = useRef<HTMLButtonElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
   const wasDockOpen = useRef(false);
+  const wasTicketOpen = useRef(false);
+  const startedAtRef = useRef<number | null>(null);
+  const dwellByArtworkRef = useRef<Record<number, number>>({});
+  const latestJourneyRef = useRef<JourneyRecord | null>(null);
+
+  const isTicketOpen = ticketSummary !== null;
+  const isOverlayOpen = isDockOpen || isTicketOpen;
+
   const {
-    current, status, rabbit, completed, generation,
-    onArtworkLoaded, startExhibition, onRabbitClick, gotoArtwork,
-  } = useExhibitionFSM(isDockOpen);
+    current, status, rabbit, completed, generation, imageFailed,
+    onArtworkLoaded, onArtworkError, retryArtwork, startExhibition, onRabbitClick, gotoArtwork,
+  } = useExhibitionFSM(isOverlayOpen);
+
   const artwork = artworks[current];
   const isIntro = status === "INTRO";
   const isEnding = status === "ENDING";
@@ -43,14 +63,84 @@ export function Exhibition() {
   }
 
   const closeDock = useCallback(() => setIsDockOpen(false), []);
+  const closeTicket = useCallback(() => setTicketSummary(null), []);
+
+  const openTicket = useCallback(() => {
+    setIsDockOpen(false);
+    const record = latestJourneyRef.current ?? readJourneyRecord();
+    setTicketSummary(buildTransitTicketSummary(record));
+  }, []);
+
+  const handleStart = useCallback(() => {
+    if (!completed || startedAtRef.current === null) {
+      startedAtRef.current = Date.now();
+      dwellByArtworkRef.current = {};
+    }
+    startExhibition();
+  }, [completed, startExhibition]);
+
+  // Quietly measure dwell time per artwork while visible in the foreground.
   useEffect(() => {
-    if (wasDockOpen.current && !isDockOpen) dockTriggerRef.current?.focus();
+    const isActivelyViewing =
+      (status === "ENTERING_ARTWORK" ||
+        status === "VIEWING" ||
+        status === "WAITING_FOR_RABBIT" ||
+        status === "RABBIT_VISIBLE") &&
+      !imageFailed &&
+      !isOverlayOpen;
+    if (!isActivelyViewing) return;
+
+    let sliceStart: number | null = document.hidden ? null : Date.now();
+    const flush = () => {
+      if (sliceStart === null) return;
+      const elapsed = Date.now() - sliceStart;
+      if (elapsed > 0) {
+        dwellByArtworkRef.current[current] = (dwellByArtworkRef.current[current] ?? 0) + elapsed;
+      }
+      sliceStart = null;
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        flush();
+      } else {
+        sliceStart = Date.now();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      flush();
+    };
+  }, [status, current, imageFailed, isOverlayOpen]);
+
+  // Finalize and persist journey summary upon reaching END.
+  useEffect(() => {
+    if (status !== "ENDING" || startedAtRef.current === null) return;
+    const record: JourneyRecord = {
+      startedAt: startedAtRef.current,
+      completedAt: Date.now(),
+      dwellByArtwork: { ...dwellByArtworkRef.current },
+    };
+    latestJourneyRef.current = record;
+    saveJourneyRecord(record);
+  }, [status, generation]);
+
+  // Manage focus trap and keyboard dismissal for active modal overlays.
+  useEffect(() => {
+    if (wasDockOpen.current && !isDockOpen && !isTicketOpen) dockTriggerRef.current?.focus();
     wasDockOpen.current = isDockOpen;
-    if (!isDockOpen) return;
-    const dialog = dockRef.current;
+    if (wasTicketOpen.current && !isTicketOpen && !isDockOpen) ticketTriggerRef.current?.focus();
+    wasTicketOpen.current = isTicketOpen;
+
+    if (!isOverlayOpen) return;
+    const dialog = isTicketOpen ? ticketRef.current : dockRef.current;
+    const closeActive = isTicketOpen ? closeTicket : closeDock;
     dialog?.querySelector<HTMLButtonElement>("button")?.focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeDock();
+      if (event.key === "Escape") closeActive();
       if (event.key !== "Tab" || !dialog) return;
       const buttons = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not([tabindex="-1"]):not([disabled])'));
       const first = buttons[0];
@@ -65,7 +155,7 @@ export function Exhibition() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isDockOpen, closeDock]);
+  }, [isDockOpen, isTicketOpen, isOverlayOpen, closeDock, closeTicket]);
 
   useEffect(() => {
     if (generation > 0) stageRef.current?.focus({ preventScroll: true });
@@ -77,12 +167,12 @@ export function Exhibition() {
   };
 
   return (
-    <main className={`exhibition ${completed ? "isCompleted" : ""}`}>
+    <main className="exhibition">
       <section
         ref={stageRef}
         className={`stage ${isIntro || isEnding ? "textStage" : ""}`}
         tabIndex={-1}
-        inert={isDockOpen}
+        inert={isOverlayOpen}
         aria-label={isIntro ? "展览序言" : isEnding ? "展览结束" : `Artwork ${current + 1} of ${artworks.length}`}
       >
         {isIntro ? (
@@ -100,28 +190,41 @@ export function Exhibition() {
                   </p>
                 ))}
               </div>
-              <button className="startButton" onClick={startExhibition}>
+              <button className="startButton" onClick={handleStart}>
                 开始观看 <span aria-hidden="true">↗</span>
               </button>
             </div>
           </article>
-        ) : isEnding ? <EndScreen /> : (
+        ) : isEnding ? (
+          <EndScreen onOpenTicket={openTicket} ticketTriggerRef={ticketTriggerRef} />
+        ) : (
           <>
             <div className="frameScene">
               <div className="artworkFrame">
-                <Image
-                  key={generation}
-                  className={`artwork ${status === "LOADING_ARTWORK" ? "isLoading" : "isLoaded"}`}
-                  src={getArtworkUrl(artwork)}
-                  alt={artwork.alt}
-                  width={artwork.width}
-                  height={artwork.height}
-                  onLoad={onArtworkLoaded}
-                  priority
-                  sizes={artworkSizes}
-                />
+                {imageFailed ? (
+                  <div className="artworkFallback" role="alert">
+                    <p className="artworkFallbackLabel">{artwork.label} · {artwork.title}</p>
+                    <p className="artworkFallbackText">影像暂时未能显影，你可重试加载，或跟随白兔继续前行。</p>
+                    <button type="button" className="artworkRetryButton" onClick={retryArtwork}>
+                      重新加载
+                    </button>
+                  </div>
+                ) : (
+                  <Image
+                    key={generation}
+                    className={`artwork ${status === "LOADING_ARTWORK" ? "isLoading" : "isLoaded"}`}
+                    src={getArtworkUrl(artwork)}
+                    alt={artwork.alt}
+                    width={artwork.width}
+                    height={artwork.height}
+                    onLoad={onArtworkLoaded}
+                    onError={onArtworkError}
+                    priority
+                    sizes={artworkSizes}
+                  />
+                )}
               </div>
-              {rabbit && (status === "RABBIT_VISIBLE" || status === "RABBIT_EXITING") && !isDockOpen && (
+              {rabbit && (status === "RABBIT_VISIBLE" || status === "RABBIT_EXITING") && !isOverlayOpen && (
                 <WhiteRabbit
                   edge={rabbit.edge}
                   position={rabbit.position}
@@ -137,11 +240,11 @@ export function Exhibition() {
           </>
         )}
       </section>
-      {status === "RABBIT_VISIBLE" && !isDockOpen && (
+      {status === "RABBIT_VISIBLE" && !isOverlayOpen && (
         <p className="srOnly" role="status">White Rabbit is ready to follow.</p>
       )}
       {completed && (
-        <div className="dockTriggerWrap" inert={isDockOpen}>
+        <div className={`dockTriggerWrap ${isEnding ? "isEndingDelay" : ""}`} inert={isOverlayOpen}>
           <button
             ref={dockTriggerRef}
             className="dockTrigger"
@@ -163,6 +266,16 @@ export function Exhibition() {
             dialogRef={dockRef}
             onChoose={chooseArtwork}
             onClose={closeDock}
+          />
+        </>
+      )}
+      {ticketSummary && (
+        <>
+          <div className="dockBackdrop" onClick={closeTicket} aria-hidden="true" />
+          <TransitTicket
+            summary={ticketSummary}
+            dialogRef={ticketRef}
+            onClose={closeTicket}
           />
         </>
       )}

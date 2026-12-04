@@ -18,11 +18,14 @@ export interface ExhibitionModel {
   rabbit: RabbitPlacement | null;
   completed: boolean;
   generation: number;
+  imageFailed: boolean;
 }
 export type ExhibitionAction =
   | { type: "START" }
   | { type: "RESTORE_COMPLETION" }
   | { type: "ARTWORK_LOADED"; generation: number; rabbit: RabbitPlacement }
+  | { type: "ARTWORK_ERROR"; generation: number; rabbit: RabbitPlacement }
+  | { type: "RETRY_ARTWORK" }
   | { type: "FINISH_ENTERING"; generation: number }
   | { type: "DWELL_TIMEOUT"; generation: number }
   | { type: "SPAWN_RABBIT"; generation: number }
@@ -32,11 +35,18 @@ export type ExhibitionAction =
 
 export const COMPLETION_KEY = "white-rabbit:completed:v2";
 export const initialExhibition: ExhibitionModel = {
-  current: 0, status: "INTRO", rabbit: null, completed: false, generation: 0,
+  current: 0, status: "INTRO", rabbit: null, completed: false, generation: 0, imageFailed: false,
 };
 
 function enterArtwork(state: ExhibitionModel, index: number): ExhibitionModel {
-  return { ...state, current: index, status: "LOADING_ARTWORK", rabbit: null, generation: state.generation + 1 };
+  return {
+    ...state,
+    current: index,
+    status: "LOADING_ARTWORK",
+    rabbit: null,
+    imageFailed: false,
+    generation: state.generation + 1,
+  };
 }
 
 export function transitionExhibition(state: ExhibitionModel, action: ExhibitionAction): ExhibitionModel {
@@ -49,8 +59,14 @@ export function transitionExhibition(state: ExhibitionModel, action: ExhibitionA
     case "ARTWORK_LOADED":
       if (state.status !== "LOADING_ARTWORK") return state;
       return state.completed
-        ? { ...state, status: "VIEWING", rabbit: null }
-        : { ...state, status: "ENTERING_ARTWORK", rabbit: action.rabbit };
+        ? { ...state, status: "RABBIT_VISIBLE", rabbit: action.rabbit, imageFailed: false }
+        : { ...state, status: "ENTERING_ARTWORK", rabbit: action.rabbit, imageFailed: false };
+    case "ARTWORK_ERROR":
+      if (state.status !== "LOADING_ARTWORK") return state;
+      return { ...state, status: "RABBIT_VISIBLE", rabbit: action.rabbit, imageFailed: true };
+    case "RETRY_ARTWORK":
+      if (!state.imageFailed || state.status === "INTRO" || state.status === "ENDING") return state;
+      return enterArtwork(state, state.current);
     case "FINISH_ENTERING":
       return state.status === "ENTERING_ARTWORK" ? { ...state, status: "VIEWING" } : state;
     case "DWELL_TIMEOUT":
@@ -63,7 +79,7 @@ export function transitionExhibition(state: ExhibitionModel, action: ExhibitionA
     case "FINISH_EXIT":
       if (state.status !== "RABBIT_EXITING") return state;
       return state.current === artworks.length - 1
-        ? { ...state, status: "ENDING", rabbit: null, completed: true, generation: state.generation + 1 }
+        ? { ...state, status: "ENDING", rabbit: null, completed: true, imageFailed: false, generation: state.generation + 1 }
         : enterArtwork(state, state.current + 1);
     case "GOTO_ARTWORK":
       return state.completed && Number.isInteger(action.index) && action.index >= 0 && action.index < artworks.length
@@ -122,9 +138,22 @@ export function useExhibitionFSM(isDockOpen: boolean) {
     if (status !== "LOADING_ARTWORK") return;
     dispatch({ type: "ARTWORK_LOADED", generation, rabbit: choosePlacement() });
   }, [status, generation, choosePlacement]);
+  const onArtworkError = useCallback(() => {
+    if (status !== "LOADING_ARTWORK") return;
+    dispatch({ type: "ARTWORK_ERROR", generation, rabbit: choosePlacement() });
+  }, [status, generation, choosePlacement]);
+  const retryArtwork = useCallback(() => dispatch({ type: "RETRY_ARTWORK" }), []);
   const startExhibition = useCallback(() => dispatch({ type: "START" }), []);
   const onRabbitClick = useCallback(() => dispatch({ type: "CLICK_RABBIT" }), []);
   const gotoArtwork = useCallback((index: number) => dispatch({ type: "GOTO_ARTWORK", index }), []);
 
-  return { ...state, onArtworkLoaded, startExhibition, onRabbitClick, gotoArtwork };
+  return {
+    ...state,
+    onArtworkLoaded,
+    onArtworkError,
+    retryArtwork,
+    startExhibition,
+    onRabbitClick,
+    gotoArtwork,
+  };
 }

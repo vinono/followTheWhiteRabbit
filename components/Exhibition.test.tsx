@@ -111,12 +111,16 @@ describe("Exhibition visitor flow", () => {
     expect(within(dialog).getAllByRole("button", { name: /View artwork/ })).toHaveLength(7);
     selectFromGallery(4);
     await loadPhoto(3);
-    expect(screen.queryByRole("button", { name: "Follow the White Rabbit" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Follow the White Rabbit" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Browse artworks" })).toBeTruthy();
     view.unmount();
     render(<Exhibition />);
     expect(screen.getByRole("button", { name: "开始观看" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Browse artworks" })).toBeTruthy();
+    // Clicking Start after same-tab refresh still reveals the rabbit immediately upon load
+    start();
+    await loadPhoto(0);
+    expect(screen.getByRole("button", { name: "Follow the White Rabbit" })).toBeTruthy();
   });
 
   it("restores keyboard focus after directory open and close", async () => {
@@ -192,7 +196,7 @@ describe("Exhibition visitor flow", () => {
     expect(screen.queryByRole("button", { name: "Browse artworks" })).toBeNull();
   });
 
-  it("loads decorative directory thumbnails lazily and keeps revisited final photo in quiet viewing mode", async () => {
+  it("loads decorative directory thumbnails lazily and reveals the rabbit immediately on revisited final photo", async () => {
     restoreCompletedVisit();
     openDock();
     const thumbnail = screen.getByRole("button", { name: "View artwork 1" }).querySelector("img");
@@ -200,7 +204,59 @@ describe("Exhibition visitor flow", () => {
     expect(thumbnail?.getAttribute("alt")).toBe("");
     selectFromGallery(14);
     await loadPhoto(13);
-    expect(screen.queryByRole("button", { name: "Follow the White Rabbit" })).toBeNull();
+    const rabbit = screen.getByRole("button", { name: "Follow the White Rabbit" });
+    expect(rabbit).toBeTruthy();
     expect(screen.getByRole("button", { name: "Browse artworks" })).toBeTruthy();
+    fireEvent.click(rabbit);
+    await advance(200);
+    expect(screen.getByRole("heading", { name: "END" })).toBeTruthy();
+  });
+
+  it("handles image load failures without trapping the visitor and allows retry or continuing", async () => {
+    render(<Exhibition />);
+    start();
+    await act(async () => {
+      fireEvent.error(screen.getByAltText(artworks[0].alt));
+    });
+    expect(screen.getByRole("alert").textContent).toContain("影像暂时未能显影");
+    expect(screen.getByRole("button", { name: "Follow the White Rabbit" })).toBeTruthy();
+
+    // Retry remounts the image cleanly
+    fireEvent.click(screen.getByRole("button", { name: "重新加载" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByAltText(artworks[0].alt)).toBeTruthy();
+
+    // Failing again still allows advancing via the White Rabbit
+    await act(async () => {
+      fireEvent.error(screen.getByAltText(artworks[0].alt));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
+    await advance(200);
+    expect(screen.getByAltText(artworks[1].alt)).toBeTruthy();
+  });
+
+  it("offers a commemorative transit ticket on END with longest-pause highlight and keyboard dismissal", async () => {
+    render(<Exhibition />);
+    start();
+    for (let index = 0; index < artworks.length; index++) {
+      await reveal(index);
+      if (index === 2) {
+        await advance(9000);
+      }
+      fireEvent.click(screen.getByRole("button", { name: "Follow the White Rabbit" }));
+      await advance(200);
+    }
+    expect(screen.getByRole("heading", { name: "END" })).toBeTruthy();
+
+    const ticketTrigger = screen.getByRole("button", { name: /领取观展车票/ });
+    fireEvent.click(ticketTrigger);
+    const dialog = screen.getByRole("dialog", { name: "Follow the white rabbit" });
+    expect(dialog.textContent).toContain("TRANSIT PASS");
+    expect(dialog.textContent).toContain(artworks[2].title);
+    expect(screen.getByRole("button", { name: "保存车票图片" })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(ticketTrigger);
   });
 });

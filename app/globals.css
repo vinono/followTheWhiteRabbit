@@ -35,6 +35,46 @@ button { font: inherit; color: inherit; }
 .artwork { display: block; width: 100%; height: auto; object-fit: contain; }
 .artwork.isLoading { opacity: 0; }
 .artwork.isLoaded { animation: arrive 500ms ease-out both; }
+.artworkFallback {
+  aspect-ratio: 1;
+  width: 100%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 2rem;
+  background: #f8f8f5;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.7;
+}
+.artworkFallbackLabel {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #8c8b83;
+}
+.artworkFallbackText {
+  margin: 0;
+  font-family: Georgia, "Songti SC", "STSong", serif;
+  font-size: 15px;
+  color: #51514b;
+}
+.artworkRetryButton {
+  min-height: 40px;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-bottom: 1px solid #bdbdb5;
+  background: none;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 160ms ease;
+}
+.artworkRetryButton:hover { border-color: var(--ink); }
+.artworkRetryButton:focus-visible { outline: 2px solid var(--muted); outline-offset: 4px; }
 .label { display: grid; gap: 1.5rem; color: var(--muted); font-size: 0.7rem; line-height: 1.55; letter-spacing: 0.07em; }
 .exhibitionTitle { font-family: Georgia, "Times New Roman", serif; color: var(--ink); font-size: 1.15rem; line-height: 1.35; letter-spacing: -0.03em; }
 .collectionName { font-size: 0.68rem; letter-spacing: 0.05em; }
@@ -49,8 +89,52 @@ button { font: inherit; color: inherit; }
 .startButton { display: flex; align-items: center; gap: 2.5rem; min-height: 44px; margin-top: 2rem; padding: 0.5rem 0; border: 0; border-bottom: 1px solid #bdbdb5; background: none; font-size: 13px; letter-spacing: 0.08em; cursor: pointer; transition: border-color 160ms ease; }
 .startButton:hover { border-color: var(--ink); }
 .startButton:focus-visible { outline: 2px solid var(--muted); outline-offset: 5px; }
-.endFrame { place-items: center; }
+.endFrame {
+  position: relative;
+  place-items: center;
+}
 .endHandwriting { width: 42%; max-width: 240px; height: auto; transform: rotate(-5deg); color: #181816; }
+.endStroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation-name: end-write;
+  animation-timing-function: cubic-bezier(0.32, 0.08, 0.24, 1);
+  animation-fill-mode: forwards;
+}
+.endStroke1 { animation-duration: 420ms; animation-delay: 140ms; }
+.endStroke2 { animation-duration: 180ms; animation-delay: 540ms; }
+.endStroke3 { animation-duration: 440ms; animation-delay: 710ms; }
+.endStroke4 { animation-duration: 180ms; animation-delay: 1140ms; }
+.endStroke5 { animation-duration: 380ms; animation-delay: 1300ms; }
+@keyframes end-write {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.endTicketButton {
+  position: absolute;
+  bottom: clamp(1.5rem, 4vw, 2.5rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 40px;
+  padding: 0.4rem 0;
+  border: 0;
+  border-bottom: 1px solid #d2d2ca;
+  background: none;
+  color: #5b5b54;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  opacity: 0;
+  animation: end-ticket-in 480ms ease-out 1650ms forwards;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+.endTicketButton:hover { color: var(--ink); border-color: var(--ink); }
+.endTicketButton:focus-visible { outline: 2px solid var(--muted); outline-offset: 5px; }
+@keyframes end-ticket-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 /* Gallery Dock */
 .dockBackdrop {
   position: fixed;
@@ -158,7 +242,30 @@ button { font: inherit; color: inherit; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
-@keyframes dock-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+.dockTriggerWrap.isEndingDelay {
+  animation: dock-pop-in 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) 1.5s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .endStroke {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .endTicketButton {
+    animation: none;
+    opacity: 1;
+  }
+  .dockTriggerWrap,
+  .dockTriggerWrap.isEndingDelay {
+    animation: none;
+  }
+  .dockTrigger,
+  .dockTrigger::before,
+  .dockTrigger::after {
+    animation: none;
+  }
+}
 
 @media (max-width: 760px) {
   .exhibition { padding: 5.5rem 1.5rem 7rem; }

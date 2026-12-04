@@ -1,4 +1,13 @@
 .rabbitButton {
+  --anchor-x: 0%;
+  --anchor-y: 0%;
+  --peek-x: 0px;
+  --peek-y: 0px;
+  --hover-x: 0px;
+  --hover-y: 0px;
+  --exit-x: 0px;
+  --exit-y: 0px;
+  --tilt: 0deg;
   position: absolute;
   z-index: 2;
   width: 100px;
@@ -13,8 +22,8 @@
   -webkit-touch-callout: none;
   user-select: none;
   outline: none;
-  animation: appear 450ms ease-out both;
-  transition: opacity 200ms ease;
+  transform: translate(var(--anchor-x), var(--anchor-y));
+  animation: appear 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .asset {
   display: block;
@@ -23,24 +32,99 @@
   user-select: none;
   pointer-events: none;
   filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.12));
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 220ms ease;
+  animation: breathe 4.8s ease-in-out 0.6s infinite;
 }
 .rabbitButton:focus-visible { outline: 2px solid #767676; outline-offset: -2px; border-radius: 12px; }
-.rabbitButton:hover .asset { filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.22)); }
-.left { left: 4px; top: var(--rabbit-position); transform: translateY(-50%); }
-.right { right: 4px; top: var(--rabbit-position); transform: translateY(-50%); }
+.rabbitButton:hover .asset {
+  animation: none;
+  transform: translate(var(--hover-x), var(--hover-y)) scale(1.02);
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.22));
+}
+.left {
+  left: 4px;
+  top: var(--rabbit-position);
+  --anchor-x: 0%;
+  --anchor-y: -50%;
+  --peek-x: -14px;
+  --hover-x: 4px;
+  --exit-x: -22px;
+  --tilt: 1.4deg;
+}
+.right {
+  right: 4px;
+  top: var(--rabbit-position);
+  --anchor-x: 0%;
+  --anchor-y: -50%;
+  --peek-x: 14px;
+  --hover-x: -4px;
+  --exit-x: 22px;
+  --tilt: -1.4deg;
+}
 /* The top asset's paws end around row 320 of its 768px canvas.
    Crop the empty lower canvas and rest the paws just over the frame edge. */
 .top {
   top: 0;
   left: var(--rabbit-position);
   aspect-ratio: 512 / 340;
-  transform: translate(-50%, -88%);
+  --anchor-x: -50%;
+  --anchor-y: -88%;
+  --peek-y: 12px;
+  --hover-y: -4px;
+  --exit-y: 18px;
+  --tilt: 1.2deg;
 }
 .top .asset { object-fit: cover; object-position: top; }
-.bottom { bottom: 4px; left: var(--rabbit-position); transform: translateX(-50%); }
-.exiting { animation: disappear 200ms ease-in both; pointer-events: none; }
-@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
-@keyframes disappear { to { opacity: 0; } }
+.bottom {
+  bottom: 4px;
+  left: var(--rabbit-position);
+  --anchor-x: -50%;
+  --anchor-y: 0%;
+  --peek-y: 14px;
+  --hover-y: -4px;
+  --exit-y: 22px;
+  --tilt: -1.2deg;
+}
+.exiting {
+  animation: disappear 200ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+.exiting .asset { animation: none; }
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--anchor-x) + var(--peek-x)), calc(var(--anchor-y) + var(--peek-y))) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--anchor-x), var(--anchor-y)) scale(1);
+  }
+}
+@keyframes disappear {
+  from {
+    opacity: 1;
+    transform: translate(var(--anchor-x), var(--anchor-y)) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--anchor-x) + var(--exit-x)), calc(var(--anchor-y) + var(--exit-y))) scale(0.94);
+  }
+}
+@keyframes breathe {
+  0%, 72%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  84% { transform: translate(0, 0) rotate(var(--tilt)) scale(1.018); }
+  92% { transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+
 @media (max-width: 760px) {
   .rabbitButton { width: 76px; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .rabbitButton { animation: appear-reduced 220ms ease-out both; }
+  .asset { animation: none; transition: filter 200ms ease; }
+  .rabbitButton:hover .asset { transform: none; }
+  .exiting { animation: disappear-reduced 180ms ease-in both; }
+}
+@keyframes appear-reduced { from { opacity: 0; } to { opacity: 1; } }
+@keyframes disappear-reduced { from { opacity: 1; } to { opacity: 0; } }
